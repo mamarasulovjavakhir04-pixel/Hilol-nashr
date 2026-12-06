@@ -1,7 +1,17 @@
 // Vercel uchun: API, Telegram webhook va bot sozlamalari
-const app = require('../src/app');
-const bot = require('../src/core/bot');
-const config = require('../src/config/default');
+let app;
+let bot;
+let config;
+let loadError = null;
+
+try {
+  config = require('../src/config/default');
+  app = require('../src/app');
+  bot = require('../src/core/bot');
+} catch (err) {
+  loadError = err;
+  console.error('❌ Server ishga tushmadi:', err);
+}
 
 let setupPromise = null;
 
@@ -25,6 +35,12 @@ async function setupTelegram() {
 }
 
 module.exports = async (req, res) => {
+  if (loadError) {
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ message: `Server sozlanmagan: ${loadError.message}` }));
+    return;
+  }
   if (!setupPromise) {
     setupPromise = setupTelegram().catch((err) => {
       setupPromise = null;
@@ -32,5 +48,5 @@ module.exports = async (req, res) => {
     });
   }
   await setupPromise;
-  return app(req, res);
+  app(req, res);
 };

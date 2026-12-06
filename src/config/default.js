@@ -17,15 +17,16 @@ const config = {
   },
 };
 
-if (!process.env.DATABASE_URL) {
-  console.error("❌ .env faylida DATABASE_URL topilmadi");
+function fatal(message) {
+  if (process.env.VERCEL) {
+    throw new Error(`${message} (Vercel → Settings → Environment Variables)`);
+  }
+  console.error(`❌ .env faylida ${message}`);
   process.exit(1);
 }
 
-if (!config.botToken) {
-  console.error("❌ .env faylida BOT_TOKEN topilmadi");
-  process.exit(1);
-}
+if (!process.env.DATABASE_URL) fatal('DATABASE_URL topilmadi');
+if (!config.botToken) fatal('BOT_TOKEN topilmadi');
 
 config.isWebAppReady = config.webAppUrl.startsWith('https://');
 config.webhookSecret = crypto.createHash('sha256').update(`webhook:${config.botToken}`).digest('hex').slice(0, 48);
